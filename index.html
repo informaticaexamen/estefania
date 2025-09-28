@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Kwitter con Firebase Modular</title>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.0/css/bootstrap.min.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+      min-height: 100vh;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+    }
+    h1 {
+      color: white;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+    .panel {
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
+    }
+    .panel-heading {
+      background: #007BFF !important;
+      color: white !important;
+      font-size: 16px;
+    }
+    .panel-body {
+      background: white;
+    }
+    .btn {
+      border-radius: 20px;
+      padding: 10px 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+<div class="container-fluid">
+  <center><h1>Kwitter</h1></center>
+  <div class="row">
+    <!-- 📌 Columna izquierda: Formulario -->
+    <div class="col-md-5 col-sm-12">
+      <div class="panel panel-default">
+        <div class="panel-heading">Registro de datos</div>
+        <div class="panel-body">
+          <!-- Inputs -->
+          <div class="form-group">
+            <label>Nombre de usuario:</label>
+            <input type="text" id="user_name" class="form-control" placeholder="Nombre de usuario">
+          </div>
+          <div class="form-group"><input type="text" id="campo1" class="form-control" placeholder="Campo 1"></div>
+          <div class="form-group"><input type="text" id="campo2" class="form-control" placeholder="Campo 2"></div>
+          <div class="form-group"><input type="text" id="campo3" class="form-control" placeholder="Campo 3"></div>
+          <div class="form-group"><input type="text" id="campo4" class="form-control" placeholder="Campo 4"></div>
+          <div class="form-group"><input type="text" id="campo5" class="form-control" placeholder="Campo 5"></div>
+          <div class="form-group"><input type="text" id="campo6" class="form-control" placeholder="Campo 6"></div>
+          <div class="form-group"><input type="text" id="campo7" class="form-control" placeholder="Campo 7"></div>
+          <div class="form-group"><input type="text" id="campo8" class="form-control" placeholder="Campo 8"></div>
+
+          <button class="btn btn-success btn-block" onclick="guardarDatos()">✅ Guardar en Firebase</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 📌 Columna derecha: Datos guardados -->
+    <div class="col-md-7 col-sm-12">
+      <div class="panel panel-default">
+        <div class="panel-heading">📋 Datos guardados</div>
+        <div class="panel-body" id="output"></div>
+      </div>
+      <button class="btn btn-danger btn-block" onclick="borrarSeleccionados()">🗑 Borrar seleccionados</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+  import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+  // 🔹 Configuración de Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyDt3tIvkce8rJWWunnzL5W8O1MCaYHl2yQ",
+    authDomain: "bacededato.firebaseapp.com",
+    projectId: "bacededato",
+    storageBucket: "bacededato.appspot.com",
+    messagingSenderId: "422692747871",
+    appId: "1:422692747871:web:bafbdc63940c4d2fc939ea",
+    measurementId: "G-NZNGG575K0",
+    databaseURL: "https://bacedato-default-rtdb.firebaseio.com/"
+  };
+
+  // Inicializar Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // 🔹 Guardar datos en Firebase
+  window.guardarDatos = function() {
+    let user = document.getElementById("user_name").value;
+
+    if (user === "") {
+      alert("⚠️ Debes escribir un nombre de usuario");
+      return;
+    }
+
+    let data = {
+      campo1: document.getElementById("campo1").value,
+      campo2: document.getElementById("campo2").value,
+      campo3: document.getElementById("campo3").value,
+      campo4: document.getElementById("campo4").value,
+      campo5: document.getElementById("campo5").value,
+      campo6: document.getElementById("campo6").value,
+      campo7: document.getElementById("campo7").value,
+      campo8: document.getElementById("campo8").value
+    };
+
+    set(ref(db, "usuarios/" + user), data)
+      .then(() => {
+        alert("✅ Datos guardados correctamente");
+        limpiarInputs();
+      })
+      .catch((error) => {
+        alert("❌ Error: " + error);
+      });
+  }
+
+  // 🔹 Limpiar inputs
+  function limpiarInputs() {
+    document.getElementById("user_name").value = "";
+    for (let i = 1; i <= 8; i++) {
+      document.getElementById("campo" + i).value = "";
+    }
+  }
+
+  // 🔹 Mostrar datos en tiempo real con checkbox
+  const usuariosRef = ref(db, "usuarios");
+  onValue(usuariosRef, (snapshot) => {
+    let output = document.getElementById("output");
+    output.innerHTML = "";
+    snapshot.forEach(child => {
+      let user = child.key;
+      let valores = child.val();
+
+      let html = `<div class="panel panel-info">
+                    <div class="panel-heading">
+                      <input type="checkbox" class="seleccion" value="${user}">
+                      <b>${user}</b>
+                    </div>
+                    <div class="panel-body">`;
+      for (let campo in valores) {
+        html += `<b>${campo}</b>: ${valores[campo]}<br>`;
+      }
+      html += "</div></div>";
+
+      output.innerHTML += html;
+    });
+  });
+
+  // 🔹 Borrar usuarios seleccionados
+  window.borrarSeleccionados = function() {
+    let seleccionados = document.querySelectorAll(".seleccion:checked");
+    if (seleccionados.length === 0) {
+      alert("⚠️ No has seleccionado nada para borrar");
+      return;
+    }
+
+    seleccionados.forEach(chk => {
+      let user = chk.value;
+      remove(ref(db, "usuarios/" + user))
+        .then(() => {
+          console.log("🗑 Borrado: " + user);
+        })
+        .catch((error) => {
+          alert("❌ Error: " + error);
+        });
+    });
+  }
+</script>
+</body>
+</html>
